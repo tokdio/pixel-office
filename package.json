@@ -11,6 +11,7 @@
   "workspaces": ["server", "webview-ui"],
   "icon": "icon.png",
   "license": "MIT",
+  "homepage": "https://tokdio.github.io/pixel-office/",
   "engines": {
     "node": ">=20",
     "vscode": "^1.105.0"
