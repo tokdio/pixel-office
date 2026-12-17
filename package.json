@@ -8,6 +8,7 @@
     "type": "git",
     "url": "https://github.com/pixel-agents-hq/pixel-agents"
   },
+  "homepage": "https://tokdio.github.io/pixel-office/",
   "workspaces": ["server", "webview-ui"],
   "icon": "icon.png",
   "license": "MIT",
