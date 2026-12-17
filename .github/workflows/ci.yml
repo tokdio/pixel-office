@@ -17,6 +17,8 @@ on:
       - '**.md'
       - 'LICENSE'
       - '.github/FUNDING.yml'
+  # A manual run also tests on macOS.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -256,21 +258,20 @@ jobs:
 
   e2e:
     name: ${{ matrix.target.label }} E2E (shard ${{ matrix.shard }}/3)
-    # One matrix replaces the former linux-e2e / macos-e2e / windows-e2e jobs:
-    # 3 OSes x 3 shards = 9 runs. Shard distribution is test-level (Playwright
-    # `fullyParallel` in playwright.config.ts), so each shard runs ~1/3 of the
-    # suite at --workers=1 (the safe ceiling; CI runners flake with more).
-    # Public repo, so macOS/Windows minutes are free. The Linux-only system-deps
-    # install is gated by `runner.os` inside the install step. Artifact names use
-    # matrix.target.label (linux/macos/windows) so downstream download patterns
-    # stay stable.
+    # Linux and Windows on every push and pull request. macOS only on a manual
+    # run: GitHub often cannot give this repository a macOS runner, and the job
+    # then fails after 30 minutes without running a test.
+    # Shard distribution is test-level (Playwright `fullyParallel` in
+    # playwright.config.ts), so each shard runs ~1/3 of the suite at
+    # --workers=1. Artifact names use matrix.target.label so downstream
+    # download patterns stay stable.
     strategy:
       fail-fast: false
       matrix:
-        target:
-          - { os: ubuntu-latest, label: linux }
-          - { os: macos-latest, label: macos }
-          - { os: windows-latest, label: windows }
+        target: >-
+          ${{ fromJSON(github.event_name == 'workflow_dispatch'
+          && '[{"os":"ubuntu-latest","label":"linux"},{"os":"windows-latest","label":"windows"},{"os":"macos-latest","label":"macos"}]'
+          || '[{"os":"ubuntu-latest","label":"linux"},{"os":"windows-latest","label":"windows"}]') }}
         shard: [1, 2, 3]
     runs-on: ${{ matrix.target.os }}
     timeout-minutes: 60
