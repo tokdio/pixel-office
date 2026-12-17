@@ -1,3 +1,4 @@
+import { TRANSPORT_STATE_CONNECTED } from '../../../core/src/constants.js';
 import type { ServerMessage } from '../../../core/src/messages.js';
 import { isBrowserRuntime } from '../runtime.js';
 import { PostMessageTransport } from './postMessageTransport.js';
@@ -7,6 +8,22 @@ import { WebSocketTransport } from './webSocketTransport.js';
 function createTransport(): MessageTransport {
   if (!isBrowserRuntime) {
     return new PostMessageTransport();
+  }
+  // Static demo (VITE_DEMO): there is no server. `browserMock` posts the
+  // messages as `window` events and anything sent is dropped.
+  if (import.meta.env.VITE_DEMO) {
+    return {
+      state: TRANSPORT_STATE_CONNECTED,
+      ready: Promise.resolve(),
+      send: () => {},
+      onMessage: (handler) => {
+        const listener = (e: MessageEvent) => handler(e.data as ServerMessage);
+        window.addEventListener('message', listener);
+        return () => window.removeEventListener('message', listener);
+      },
+      onStateChange: () => () => {},
+      dispose: () => {},
+    };
   }
   // Standalone browser: connect via WebSocket to the same host serving the SPA
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
